@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Original vs Watermarked (with Visualization)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root { font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial; }
+    body { margin: 20px; }
+    h1 { font-size: 1.15rem; margin: 0 0 12px; }
+    .bar { display:flex; flex-wrap:wrap; gap:.5rem 1rem; align-items:center; margin-bottom:12px; font-size:.95rem; }
+    .muted { color:#666; }
+    .chip { display:inline-block; padding:.12rem .5rem; border:1px solid #ddd; border-radius:.6rem; background:#fff; font-size:.85rem; }
+    .btn { font-size:.9rem; padding:.35rem .7rem; border:1px solid #ddd; background:#fff; cursor:pointer; border-radius:.4rem; }
+    .btn:hover { background:#f6f6f6; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border-bottom: 1px solid #eee; padding: .5rem; vertical-align: top; }
+    th { text-align: left; background: #fafafa; position: sticky; top: 0; }
+    .label { font-weight: 600; display:flex; gap:.5rem; align-items:center; }
+    .badge { font-size:.72rem; padding:.05rem .4rem; border-radius:.5rem; border:1px solid; }
+    .badge.dnn  { color:#163b6b; border-color:#bcd2f0; background:#eef5ff; }
+    .badge.craft{ color:#2f5b2f; border-color:#cde6cd; background:#f1fbf1; }
+    .utt { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+    .rowbtns { display:flex; gap:.5rem; margin-top:.25rem; }
+    .smallbtn { font-size:.85rem; padding:.3rem .55rem; border:1px solid #ddd; background:#fff; cursor:pointer; border-radius:.375rem; }
+    .smallbtn:hover { background:#f6f6f6; }
+    details { margin-top: .35rem; }
+    details > summary { cursor: pointer; list-style: none; }
+    details > summary::marker { display:none; }
+    .summary-line { display:flex; align-items:center; gap:.5rem; }
+    .tag { font-size:.75rem; color:#666; }
+    .imgwrap { margin-top:.6rem; }
+    .imgwrap img { width: 100%; max-width: 1400px; height: auto; border:1px solid #eee; border-radius:6px; display:block; }
+    .warn { color:#b30000; }
+    .ok   { color:#0a7a0a; }
+    .foot { margin-top:1rem; font-size:.85rem; color:#666; }
+
+    /* Intro card */
+    .intro { border:1px solid #e8e8e8; background:#fcfcff; border-radius:10px; padding:12px 14px; margin: 10px 0 14px; }
+    .intro h2 { font-size:1rem; margin:0 0 6px; }
+    .intro p { margin:.35rem 0; line-height:1.45; }
+
+    /* Group boxes at bottom */
+    .groups { margin-top: 18px; display: grid; gap: 12px; }
+    .group-card { border:1px solid #e8e8e8; border-radius:10px; padding:12px; background:#fff; }
+    .group-title { font-weight:600; margin-bottom:8px; }
+    .label-chips { display:flex; flex-wrap:wrap; gap:.4rem; }
+    .label-chip { font-size:.8rem; border:1px solid #ddd; border-radius:.6rem; padding:.1rem .5rem; background:#fafafa; }
+  </style>
+</head>
+<body>
+  <h1>Original vs Watermarked (with Visualization)</h1>
+
+  <!-- ✅ New intro block -->
+  <section class="intro" id="intro">
+    <h2>What this page shows</h2>
+    <p>
+      Audio watermarks are designed to be <em>nearly imperceptible</em> to human listeners. Yet they can still perturb the data distribution observed by anti-spoofing models—a form of <strong>domain shift</strong> that may degrade detection performance. This page is a companion demo for our paper, <em>The Impact of Audio Watermarking on Audio Anti-Spoofing Countermeasures</em>.
+    </p>
+    <p>
+      This page provides a simple A/B showcase. Each row pairs an <strong>original</strong> utterance with its <strong>watermarked</strong> counterpart. Click <em>Show figure</em> to inspect a compact visualization: (1) waveform overlay, (2) waveform difference (WM − ORIG), (3) log-Mel of the original, and (4) log-Mel difference in dB.
+    </p>
+    <p>
+      Below we highlight a slice of the <strong>Watermark-Spoof (Seen)</strong> dataset — comparing <strong>LA21 (watermarked)</strong> against its <strong>LA21 (original)</strong> counterpart. Even when the audio sounds similar, these figures reveal non-zero, structured differences (e.g., narrow-band boosts, wide-band noise-like perturbations, or echo-like periodic patterns), which are precisely the kinds of shifts that can affect spoofing countermeasures.
+    </p>
+    <p class="muted">
+      Labels are grouped into <strong>DNN watermarks</strong> (<code>timbre</code>, <code>wavmark</code>, <code>audioseal</code>) and <strong>handcrafted watermarks</strong> (all others) at the bottom of this page.
+    </p>
+  </section>
+
+  <div class="bar">
+    <div>base: <code id="baseChip" class="chip"></code></div>
+    <div>figdir: <code id="figChip" class="chip"></code></div>
+    <button id="expandAll" class="btn">Expand all</button>
+    <button id="collapseAll" class="btn">Collapse all</button>
+    <div class="muted">(You can set <code>?base=output&figdir=figures</code>)</div>
+  </div>
+
+  <div id="status" class="muted">Loading protocol…</div>
+
+  <table id="table" hidden>
+    <thead>
+      <tr>
+        <th style="width:14rem">Watermark (label)</th>
+        <th style="width:22rem">UTT</th>
+        <th>Original</th>
+        <th>Watermarked</th>
+        <th style="width:10rem">Controls</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+
+  <!-- Group summary boxes appear here -->
+  <div id="groups" class="groups" hidden></div>
+
+  <div class="foot">
+    Tip: Serve this page over HTTP(S) (e.g., GitHub Pages or <code>python -m http.server</code>). <code>file://</code> may block resource loading.
+  </div>
+
+  <script>
+    // -------- Query params --------
+    function getQueryParam(name, defaultVal=null) {
+      const url = new URL(window.location.href);
+      return url.searchParams.get(name) ?? defaultVal;
+    }
+    const base   = getQueryParam('base', 'output');
+    const figdir = getQueryParam('figdir', 'figures');
+    document.getElementById('baseChip').textContent = base;
+    document.getElementById('figChip').textContent  = figdir;
+
+    const statusEl = document.getElementById('status');
+    const tableEl  = document.getElementById('table');
+    const tbodyEl  = document.getElementById('tbody');
+    const groupsEl = document.getElementById('groups');
+
+    // -------- Classification --------
+    const DNN_KEYS = new Set(['timbre','wavmark','audioseal']); // case-insensitive
+    function classifyLabel(label) {
+      const l = String(label).trim().toLowerCase();
+      return DNN_KEYS.has(l) ? 'dnn' : 'craft';
+    }
+
+    // -------- Protocol loading --------
+    async function fetchProtocolText() {
+      const candidates = [
+        `${base}/protocol_selected.txt`,
+        `${base}/protocol_selected.preview.txt`
+      ];
+      let lastErr = null;
+      for (const url of candidates) {
+        try {
+          const resp = await fetch(url, { cache: 'no-store' });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          return { text: await resp.text(), path: url };
+        } catch (e) { lastErr = e; }
+      }
+      throw lastErr ?? new Error('Failed to load protocol');
+    }
+
+    function parseProtocol(text) {
+      const rows = [];
+      for (const raw of text.split(/\r?\n/)) {
+        const line = raw.trim();
+        if (!line || line.startsWith('#')) continue;
+        const parts = line.split(/\s+/);
+        if (parts.length < 4) continue;
+        const [utt, label, origPath, wmPath] = parts;
+        rows.push({ utt, label, origPath, wmPath });
+      }
+      return rows;
+    }
+
+    // -------- URL helpers --------
+    function toSafeUrl(path) {
+      if (path.startsWith(base + '/')) return path;
+      return `${base}/${path}`;
+    }
+    function figUrlForUtt(utt) {
+      return `${base}/${figdir}/${utt}.png`;
+    }
+
+    // -------- Row UI (main row + figure row) --------
+    function createRowPair({ utt, label, origPath, wmPath }) {
+      const tr = document.createElement('tr');
+
+      // Label + category badge
+      const tdLabel = document.createElement('td');
+      tdLabel.className = 'label';
+      const badge = document.createElement('span');
+      const cat = classifyLabel(label);
+      badge.className = `badge ${cat === 'dnn' ? 'dnn' : 'craft'}`;
+      badge.textContent = (cat === 'dnn') ? 'DNN' : 'Handcrafted';
+      const labelText = document.createElement('span');
+      labelText.textContent = label;
+      tdLabel.append(labelText, badge);
+      tr.appendChild(tdLabel);
+
+      // UTT + controls
+      const tdUtt = document.createElement('td');
+      tdUtt.innerHTML = `<div class="utt">${utt}</div>
+        <div class="rowbtns">
+          <button class="smallbtn" data-action="playboth">Play both</button>
+          <button class="smallbtn" data-action="pauseboth">Pause both</button>
+        </div>`;
+      tr.appendChild(tdUtt);
+
+      // Original audio
+      const tdOrig = document.createElement('td');
+      const origAudio = document.createElement('audio');
+      origAudio.controls = true;
+      origAudio.preload = 'none';
+      origAudio.src = toSafeUrl(origPath);
+      tdOrig.appendChild(origAudio);
+      tr.appendChild(tdOrig);
+
+      // Watermarked audio
+      const tdWm = document.createElement('td');
+      const wmAudio = document.createElement('audio');
+      wmAudio.controls = true;
+      wmAudio.preload = 'none';
+      wmAudio.src = toSafeUrl(wmPath);
+      tdWm.appendChild(wmAudio);
+      tr.appendChild(tdWm);
+
+      // Controls column (toggle figure)
+      const tdCtrl = document.createElement('td');
+      const toggleBtn = document.createElement('button');
+      toggleBtn.className = 'smallbtn';
+      toggleBtn.textContent = 'Show figure';
+      tdCtrl.appendChild(toggleBtn);
+      tr.appendChild(tdCtrl);
+
+      // Second row: collapsible full-width figure (below)
+      const trFig = document.createElement('tr');
+      const tdFig = document.createElement('td');
+      tdFig.colSpan = 5;
+
+      const details = document.createElement('details'); // folded by default
+      const summary = document.createElement('summary');
+      summary.innerHTML = `<span class="summary-line">Figure for <code>${utt}</code> <span class="tag">(${figdir}/${utt}.png)</span></span>`;
+      details.appendChild(summary);
+
+      const wrap = document.createElement('div');
+      wrap.className = 'imgwrap';
+      const img = document.createElement('img');
+      img.loading = 'lazy';
+      img.alt = `figure for ${utt} (${label})`;
+      img.src = figUrlForUtt(utt);
+      img.onerror = () => { wrap.innerHTML = `<div class="warn">Figure not found: ${figdir}/${utt}.png</div>`; };
+      wrap.appendChild(img);
+      details.appendChild(wrap);
+      tdFig.appendChild(details);
+      trFig.appendChild(tdFig);
+
+      // Wire up controls
+      tdUtt.querySelectorAll('button.smallbtn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const action = btn.getAttribute('data-action');
+          if (action === 'playboth') {
+            wmAudio.currentTime = origAudio.currentTime;
+            origAudio.play(); wmAudio.play();
+          } else if (action === 'pauseboth') {
+            origAudio.pause(); wmAudio.pause();
+          }
+        });
+      });
+      toggleBtn.addEventListener('click', () => {
+        details.open = !details.open;
+        toggleBtn.textContent = details.open ? 'Hide figure' : 'Show figure';
+        if (details.open) {
+          setTimeout(() => details.scrollIntoView({ behavior: 'smooth', block: 'center' }), 0);
+        }
+      });
+
+      return [tr, trFig];
+    }
+
+    // -------- Expand/Collapse all --------
+    function setAllDetails(open) {
+      document.querySelectorAll('details').forEach(d => { d.open = open; });
+      document.querySelectorAll('td > .smallbtn').forEach(btn => {
+        if (btn.textContent === 'Show figure' && open) btn.textContent = 'Hide figure';
+        if (btn.textContent === 'Hide figure' && !open) btn.textContent = 'Show figure';
+      });
+    }
+    document.getElementById('expandAll').addEventListener('click', () => setAllDetails(true));
+    document.getElementById('collapseAll').addEventListener('click', () => setAllDetails(false));
+
+    // -------- Group summary (bottom boxes) --------
+    function renderGroups(rows) {
+      const dnnSet = new Set();
+      const craftSet = new Set();
+      for (const r of rows) {
+        (classifyLabel(r.label) === 'dnn' ? dnnSet : craftSet).add(r.label);
+      }
+
+      groupsEl.innerHTML = '';
+
+      const cardDNN = document.createElement('div');
+      cardDNN.className = 'group-card';
+      cardDNN.innerHTML = `<div class="group-title">DNN watermarks</div>`;
+      const chipsDNN = document.createElement('div');
+      chipsDNN.className = 'label-chips';
+      if (dnnSet.size === 0) {
+        chipsDNN.innerHTML = `<span class="muted">No DNN labels found.</span>`;
+      } else {
+        [...dnnSet].sort().forEach(l => {
+          const c = document.createElement('span'); c.className = 'label-chip'; c.textContent = l; chipsDNN.appendChild(c);
+        });
+      }
+      cardDNN.appendChild(chipsDNN);
+      groupsEl.appendChild(cardDNN);
+
+      const cardCraft = document.createElement('div');
+      cardCraft.className = 'group-card';
+      cardCraft.innerHTML = `<div class="group-title">Handcrafted watermarks</div>`;
+      const chipsCraft = document.createElement('div');
+      chipsCraft.className = 'label-chips';
+      if (craftSet.size === 0) {
+        chipsCraft.innerHTML = `<span class="muted">No handcrafted labels found.</span>`;
+      } else {
+        [...craftSet].sort().forEach(l => {
+          const c = document.createElement('span'); c.className = 'label-chip'; c.textContent = l; chipsCraft.appendChild(c);
+        });
+      }
+      cardCraft.appendChild(chipsCraft);
+      groupsEl.appendChild(cardCraft);
+
+      groupsEl.hidden = false;
+    }
+
+    // -------- Main --------
+    async function main() {
+      try {
+        const { text, path } = await fetchProtocolText();
+        const rows = parseProtocol(text);
+        if (!rows.length) {
+          statusEl.innerHTML = `<span class="warn">No valid protocol entries: ${path}</span>`;
+          return;
+        }
+        statusEl.innerHTML = `<span class="ok">Loaded:</span> ${path} (total ${rows.length})`;
+
+        for (const r of rows) {
+          const [tr, trFig] = createRowPair(r);
+          tbodyEl.appendChild(tr);
+          tbodyEl.appendChild(trFig);
+        }
+        tableEl.hidden = false;
+
+        renderGroups(rows);
+      } catch (e) {
+        statusEl.innerHTML = `<span class="warn">Failed to load:</span> ${String(e)}`;
+      }
+    }
+    main();
+  </script>
+</body>
+</html>

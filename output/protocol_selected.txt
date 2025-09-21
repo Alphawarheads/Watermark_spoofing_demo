@@ -1,0 +1,10 @@
+# utt label original_path watermarked_path
+LA_E_6866159 svd original/LA_E_6866159.flac watermarked/LA_E_6866159.flac
+LA_E_5218401 phase original/LA_E_5218401.flac watermarked/LA_E_5218401.flac
+LA_E_3048702 lsb original/LA_E_3048702.flac watermarked/LA_E_3048702.flac
+LA_E_5251207 fsvc original/LA_E_5251207.flac watermarked/LA_E_5251207.flac
+LA_E_5847683 patch original/LA_E_5847683.flac watermarked/LA_E_5847683.flac
+LA_E_6597996 lwt original/LA_E_6597996.flac watermarked/LA_E_6597996.flac
+LA_E_1174603 wavmark original/LA_E_1174603.flac watermarked/LA_E_1174603.flac
+LA_E_8010687 audioseal original/LA_E_8010687.flac watermarked/LA_E_8010687.flac
+LA_E_5228184 timbre original/LA_E_5228184.flac watermarked/LA_E_5228184.flac
