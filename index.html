@@ -7,19 +7,25 @@
   <style>
     :root { font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial; }
     body { margin: 20px; }
-    h1 { font-size: 1.15rem; margin: 0 0 12px; }
-    .bar { display:flex; flex-wrap:wrap; gap:.5rem 1rem; align-items:center; margin-bottom:12px; font-size:.95rem; }
+    h1 { font-size: 1.6rem; margin: 0 0 14px; letter-spacing:.2px;}
+    .bar { display:flex; flex-wrap:wrap; gap:.5rem 1rem; align-items:center; margin-bottom:12px; font-size:1rem; }
     .muted { color:#666; }
-    .chip { display:inline-block; padding:.12rem .5rem; border:1px solid #ddd; border-radius:.6rem; background:#fff; font-size:.85rem; }
-    .btn { font-size:.9rem; padding:.35rem .7rem; border:1px solid #ddd; background:#fff; cursor:pointer; border-radius:.4rem; }
+    .chip { display:inline-block; padding:.12rem .5rem; border:1px solid #ddd; border-radius:.6rem; background:#fff; font-size:.9rem; }
+    .btn { font-size:.95rem; padding:.4rem .8rem; border:1px solid #ddd; background:#fff; cursor:pointer; border-radius:.45rem; }
     .btn:hover { background:#f6f6f6; }
     table { width: 100%; border-collapse: collapse; }
-    th, td { border-bottom: 1px solid #eee; padding: .5rem; vertical-align: top; }
+    th, td { border-bottom: 1px solid #eee; padding: .6rem .5rem; vertical-align: top; }
     th { text-align: left; background: #fafafa; position: sticky; top: 0; }
-    .label { font-weight: 600; display:flex; gap:.5rem; align-items:center; }
-    .badge { font-size:.72rem; padding:.05rem .4rem; border-radius:.5rem; border:1px solid; }
-    .badge.dnn  { color:#163b6b; border-color:#bcd2f0; background:#eef5ff; }
-    .badge.craft{ color:#2f5b2f; border-color:#cde6cd; background:#f1fbf1; }
+    .label { font-weight: 600; display:flex; gap:.45rem; align-items:center; flex-wrap:wrap;}
+    .badge { font-size:.72rem; padding:.08rem .45rem; border-radius:.5rem; border:1px solid; }
+    .badge.dnn   { color:#163b6b; border-color:#bcd2f0; background:#eef5ff; }
+    .badge.craft { color:#2f5b2f; border-color:#cde6cd; background:#f1fbf1; }
+
+    /* class (bonafide/spoof) badge */
+    .c-badge { font-size:.72rem; padding:.08rem .45rem; border-radius:.5rem; border:1px solid; }
+    .c-badge.bonafide { color:#0b5b4a; border-color:#bfe6dc; background:#e9f9f5; }
+    .c-badge.spoof    { color:#7e1622; border-color:#f3c7cd; background:#fff1f3; }
+
     .utt { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
     .rowbtns { display:flex; gap:.5rem; margin-top:.25rem; }
     .smallbtn { font-size:.85rem; padding:.3rem .55rem; border:1px solid #ddd; background:#fff; cursor:pointer; border-radius:.375rem; }
@@ -28,30 +34,30 @@
     details > summary { cursor: pointer; list-style: none; }
     details > summary::marker { display:none; }
     .summary-line { display:flex; align-items:center; gap:.5rem; }
-    .tag { font-size:.75rem; color:#666; }
+    .tag { font-size:.8rem; color:#666; }
     .imgwrap { margin-top:.6rem; }
     .imgwrap img { width: 100%; max-width: 1400px; height: auto; border:1px solid #eee; border-radius:6px; display:block; }
     .warn { color:#b30000; }
     .ok   { color:#0a7a0a; }
-    .foot { margin-top:1rem; font-size:.85rem; color:#666; }
+    .foot { margin-top:1rem; font-size:.9rem; color:#666; }
 
-    /* Intro card */
-    .intro { border:1px solid #e8e8e8; background:#fcfcff; border-radius:10px; padding:12px 14px; margin: 10px 0 14px; }
-    .intro h2 { font-size:1rem; margin:0 0 6px; }
-    .intro p { margin:.35rem 0; line-height:1.45; }
+    /* Intro card (bigger text) */
+    .intro { border:1px solid #e8e8e8; background:#fcfcff; border-radius:12px; padding:14px 16px; margin: 12px 0 16px; }
+    .intro h2 { font-size:1.25rem; margin:0 0 8px; }
+    .intro p { margin:.5rem 0; line-height:1.6; font-size:1.05rem; }
 
     /* Group boxes at bottom */
     .groups { margin-top: 18px; display: grid; gap: 12px; }
     .group-card { border:1px solid #e8e8e8; border-radius:10px; padding:12px; background:#fff; }
     .group-title { font-weight:600; margin-bottom:8px; }
     .label-chips { display:flex; flex-wrap:wrap; gap:.4rem; }
-    .label-chip { font-size:.8rem; border:1px solid #ddd; border-radius:.6rem; padding:.1rem .5rem; background:#fafafa; }
+    .label-chip { font-size:.85rem; border:1px solid #ddd; border-radius:.6rem; padding:.1rem .5rem; background:#fafafa; }
   </style>
 </head>
 <body>
   <h1>Original vs Watermarked (with Visualization)</h1>
 
-  <!-- ✅ New intro block -->
+  <!-- Intro -->
   <section class="intro" id="intro">
     <h2>What this page shows</h2>
     <p>
@@ -64,8 +70,9 @@
       Below we highlight a slice of the <strong>Watermark-Spoof (Seen)</strong> dataset — comparing <strong>LA21 (watermarked)</strong> against its <strong>LA21 (original)</strong> counterpart. Even when the audio sounds similar, these figures reveal non-zero, structured differences (e.g., narrow-band boosts, wide-band noise-like perturbations, or echo-like periodic patterns), which are precisely the kinds of shifts that can affect spoofing countermeasures.
     </p>
     <p class="muted">
-      Labels are grouped into <strong>DNN watermarks</strong> (<code>timbre</code>, <code>wavmark</code>, <code>audioseal</code>) and <strong>handcrafted watermarks</strong> (all others) at the bottom of this page.
+      For clarity, labels are grouped as <strong>DNN watermarks</strong> (e.g., <code>timbre</code>, <code>wavmark</code>, <code>audioseal</code>) and <strong>handcrafted watermarks</strong> (all others). This demo shows only a subset — currently <code>timbre</code> and <code>BlindsvdMethod</code>.
     </p>
+
   </section>
 
   <div class="bar">
@@ -74,6 +81,10 @@
     <button id="expandAll" class="btn">Expand all</button>
     <button id="collapseAll" class="btn">Collapse all</button>
     <div class="muted">(You can set <code>?base=output&figdir=figures</code>)</div>
+    <div class="muted">Class legend:
+      <span class="c-badge bonafide">BONAFIDE</span>
+      <span class="c-badge spoof">SPOOF</span>
+    </div>
   </div>
 
   <div id="status" class="muted">Loading protocol…</div>
@@ -81,7 +92,7 @@
   <table id="table" hidden>
     <thead>
       <tr>
-        <th style="width:14rem">Watermark (label)</th>
+        <th style="width:18rem">Watermark (label) & Class</th>
         <th style="width:22rem">UTT</th>
         <th>Original</th>
         <th>Watermarked</th>
@@ -120,12 +131,21 @@
       const l = String(label).trim().toLowerCase();
       return DNN_KEYS.has(l) ? 'dnn' : 'craft';
     }
+    function clsBadgeEl(cls) {
+      const c = (cls || '').toLowerCase();
+      const span = document.createElement('span');
+      span.className = 'c-badge ' + (c === 'bonafide' ? 'bonafide' : (c === 'spoof' ? 'spoof' : ''));
+      span.textContent = (c === 'bonafide') ? 'BONAFIDE' : (c === 'spoof') ? 'SPOOF' : '—';
+      return span;
+    }
 
     // -------- Protocol loading --------
     async function fetchProtocolText() {
       const candidates = [
+        `${base}/protocol_selected.genpic.txt`,
+        `${base}/protocol_selected.genpic.preview.txt`,
         `${base}/protocol_selected.txt`,
-        `${base}/protocol_selected.preview.txt`
+        `${base}/protocol_selected.preview.txt`,
       ];
       let lastErr = null;
       for (const url of candidates) {
@@ -139,16 +159,22 @@
     }
 
     function parseProtocol(text) {
-      const rows = [];
+      // 支持 5 列 (utt, label, class, orig, wm) 与 4 列 (utt, label, orig, wm)
+      const out = [];
       for (const raw of text.split(/\r?\n/)) {
         const line = raw.trim();
         if (!line || line.startsWith('#')) continue;
-        const parts = line.split(/\s+/);
-        if (parts.length < 4) continue;
-        const [utt, label, origPath, wmPath] = parts;
-        rows.push({ utt, label, origPath, wmPath });
+        const p = line.split(/\s+/);
+        if (p.length < 4) continue;
+        let utt, label, cls=null, origPath, wmPath;
+        if (p.length >= 5) {
+          [utt, label, cls, origPath, wmPath] = p.slice(0,5);
+        } else {
+          [utt, label, origPath, wmPath] = p.slice(0,4);
+        }
+        out.push({ utt, label, cls, origPath, wmPath });
       }
-      return rows;
+      return out;
     }
 
     // -------- URL helpers --------
@@ -161,19 +187,22 @@
     }
 
     // -------- Row UI (main row + figure row) --------
-    function createRowPair({ utt, label, origPath, wmPath }) {
+    function createRowPair({ utt, label, cls, origPath, wmPath }) {
       const tr = document.createElement('tr');
 
-      // Label + category badge
+      // Label + category + class badge
       const tdLabel = document.createElement('td');
       tdLabel.className = 'label';
-      const badge = document.createElement('span');
-      const cat = classifyLabel(label);
-      badge.className = `badge ${cat === 'dnn' ? 'dnn' : 'craft'}`;
-      badge.textContent = (cat === 'dnn') ? 'DNN' : 'Handcrafted';
       const labelText = document.createElement('span');
       labelText.textContent = label;
-      tdLabel.append(labelText, badge);
+
+      const cat = classifyLabel(label);
+      const catBadge = document.createElement('span');
+      catBadge.className = `badge ${cat === 'dnn' ? 'dnn' : 'craft'}`;
+      catBadge.textContent = (cat === 'dnn') ? 'DNN' : 'Handcrafted';
+
+      const cBadge = clsBadgeEl(cls);
+      tdLabel.append(labelText, catBadge, cBadge);
       tr.appendChild(tdLabel);
 
       // UTT + controls
@@ -253,7 +282,7 @@
         }
       });
 
-      return [tr, trFig];
+      return [tr, trFig, (cat === 'dnn')];
     }
 
     // -------- Expand/Collapse all --------
@@ -321,7 +350,12 @@
         }
         statusEl.innerHTML = `<span class="ok">Loaded:</span> ${path} (total ${rows.length})`;
 
-        for (const r of rows) {
+        // DNN rows first, then handcrafted
+        const dnnRows   = rows.filter(r => classifyLabel(r.label) === 'dnn');
+        const craftRows = rows.filter(r => classifyLabel(r.label) !== 'dnn');
+        const ordered = [...dnnRows, ...craftRows];
+
+        for (const r of ordered) {
           const [tr, trFig] = createRowPair(r);
           tbodyEl.appendChild(tr);
           tbodyEl.appendChild(trFig);
